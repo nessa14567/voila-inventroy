@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Voilà Inventory — The Art of Gifting</title>
+  <meta name="description" content="Inventory for Voilà hampers, items and supplies.">
+  <meta name="theme-color" content="#001C4F">
+  <link rel="icon" href="assets/favicon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- SIGN-IN / SETUP GATE -->
+  <div id="gate" class="gate">
+    <div class="gate-card">
+      <img src="assets/logo-512.png" alt="Voilà — The Art of Gifting" class="gate-logo" width="220" height="220">
+      <p class="gate-title">Team Inventory</p>
+      <div id="gate-loading" class="muted">Loading…</div>
+
+      <form id="signin-form" hidden novalidate>
+        <div class="field">
+          <label for="si-email">Email</label>
+          <input id="si-email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="si-pass">Password</label>
+          <input id="si-pass" type="password" autocomplete="current-password" required>
+        </div>
+        <p class="form-error" id="signin-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block" id="si-submit">Sign in</button>
+        <p class="help center">Accounts are created by the admin in Supabase. There is no public sign-up.</p>
+      </form>
+
+      <div id="setup-needed" hidden>
+        <h2>Almost ready</h2>
+        <p class="muted">This copy of the app is not connected to your free database yet. Open <code>config.js</code> and paste your Supabase Project URL and anon key, then upload it again. The README explains each step.</p>
+      </div>
+
+      <div id="gate-error" hidden>
+        <p class="form-error" id="gate-error-text"></p>
+        <button type="button" class="btn btn-ghost" id="gate-retry">Try again</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-shell" hidden>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#inventory" aria-label="Voilà Inventory home">
+        <img src="assets/logo.png" alt="Voilà logo" width="48" height="48">
+        <span class="brand-text">
+          <span class="brand-name">Inventory</span>
+          <span class="brand-tag">Voilà · The Art of Gifting</span>
+        </span>
+      </a>
+      <nav class="tabs" aria-label="Sections">
+        <a href="#inventory" data-view="inventory">Inventory</a>
+        <a href="#profit" data-view="profit">Profit</a>
+        <a href="#activity" data-view="activity">Activity</a>
+        <a href="#backup" data-view="backup">Backup<span class="hide-sm"> &amp; settings</span></a>
+      </nav>
+      <div class="account">
+        <span class="sync" id="sync-status" title="Connection status"><i></i><span>Live</span></span>
+        <button type="button" class="btn btn-sm btn-on-dark" id="btn-signout" title="Sign out">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden role="alert"></div>
+
+  <main id="main" class="wrap">
+    <!-- INVENTORY -->
+    <section id="view-inventory" data-view-panel="inventory">
+      <div class="stats" id="stats" aria-label="Summary"></div>
+
+      <div class="toolbar">
+        <div class="search">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search" type="search" placeholder="Search items, hampers, tags or contents…" autocomplete="off" spellcheck="false" aria-label="Search inventory" maxlength="120">
+          <kbd class="hint" aria-hidden="true">/</kbd>
+        </div>
+        <button class="btn btn-primary" id="btn-add" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add item</span>
+        </button>
+      </div>
+
+      <div class="filters">
+        <div class="chips" role="radiogroup" aria-label="Filter by category" id="type-chips">
+          <button type="button" role="radio" data-type="all" aria-checked="true">All</button>
+          <button type="button" role="radio" data-type="individual" aria-checked="false">Individual items</button>
+          <button type="button" role="radio" data-type="hamper" aria-checked="false">Hampers</button>
+          <button type="button" role="radio" data-type="supply" aria-checked="false">Supplies</button>
+        </div>
+        <div class="filter-right">
+          <label class="toggle"><input type="checkbox" id="low-only"><span>Low stock only</span></label>
+          <label class="select-wrap"><span class="sr-only">Sort by</span>
+            <select id="sort">
+              <option value="relevance">Best match</option>
+              <option value="name">Name A–Z</option>
+              <option value="stockAsc">Lowest stock</option>
+              <option value="stockDesc">Highest stock</option>
+              <option value="updated">Recently updated</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <p class="result-count" id="result-count" aria-live="polite"></p>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty" hidden></div>
+    </section>
+
+    <!-- PROFIT -->
+    <section id="view-profit" data-view-panel="profit" hidden>
+      <div class="section-head">
+        <h1>Quick profit calculator</h1>
+        <p class="muted">Try out prices for any item or hamper. Typing here never changes your stock or saved data.</p>
+      </div>
+      <div class="profit-layout">
+        <article class="panel">
+          <div class="field">
+            <label for="pc-item">Item or hamper</label>
+            <select id="pc-item"></select>
+          </div>
+          <div class="field">
+            <label for="pc-price">Selling price (₹)</label>
+            <input id="pc-price" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 1499">
+          </div>
+          <div class="field">
+            <label for="pc-override">Try a different cost (₹) <span class="opt">optional, what-if</span></label>
+            <input id="pc-override" type="text" inputmode="decimal" autocomplete="off" placeholder="Leave blank to use saved cost">
+            <p class="help" id="pc-override-help"></p>
+          </div>
+          <div class="field">
+            <span class="label">Show percentage as</span>
+            <label class="radio"><input type="radio" name="pc-basis" value="margin" checked> Profit margin — profit ÷ selling price</label>
+            <label class="radio"><input type="radio" name="pc-basis" value="markup"> Markup — profit ÷ cost</label>
+          </div>
+          <div class="row-btns">
+            <button type="button" class="btn btn-ghost btn-sm" id="pc-save-cost" hidden>Save this cost to the item</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="pc-reset">Clear</button>
+          </div>
+        </article>
+        <article class="panel profit-result" id="pc-result" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section id="view-activity" data-view-panel="activity" hidden>
+      <div class="section-head">
+        <h1>Activity</h1>
+        <p class="muted">Every stock change, newest first. The last 1,000 entries are kept.</p>
+      </div>
+      <ol class="log" id="log"></ol>
+      <div class="empty" id="log-empty" hidden><p>No activity yet. Add your first item to get started.</p></div>
+    </section>
+
+    <!-- BACKUP & SETTINGS -->
+    <section id="view-backup" data-view-panel="backup" hidden>
+      <div class="section-head">
+        <h1>Backup &amp; settings</h1>
+        <p class="muted">Your inventory and photos are stored in the team's free online database, so everyone signed in sees the same numbers. The free plan has no automatic backups, so export one regularly.</p>
+      </div>
+
+      <div class="panel-grid">
+        <article class="panel">
+          <h2>Backup</h2>
+          <p id="backup-status" class="muted"></p>
+          <div class="row-btns">
+            <button type="button" class="btn btn-primary" id="btn-export">Export backup (JSON)</button>
+          </div>
+          <h3>Restore or transfer</h3>
+          <p class="muted small">Choose a backup file exported from this app. The file is fully checked before anything changes.</p>
+          <div class="field">
+            <span class="label">When importing</span>
+            <label class="radio"><input type="radio" name="import-mode" value="merge" checked> Merge — keep current items, update matching ones</label>
+            <label class="radio"><input type="radio" name="import-mode" value="replace"> Replace — erase current data and use the file</label>
+          </div>
+          <label class="btn btn-ghost file-btn">
+            <input type="file" id="import-file" accept="application/json,.json">
+            Choose backup file…
+          </label>
+        </article>
+
+        <article class="panel">
+          <h2>Stock rules</h2>
+          <form id="settings-form" novalidate>
+            <div class="field">
+              <label for="set-low">Default low-stock alert level</label>
+              <input id="set-low" name="defaultLowStock" type="number" inputmode="numeric" min="0" step="1" required>
+              <p class="help">Items at or below this number are flagged. Each item can override it.</p>
+            </div>
+            <label class="toggle block">
+              <input type="checkbox" id="set-neg" name="allowNegativeStock">
+              <span>Allow stock to go below zero (back-orders)</span>
+            </label>
+            <p class="help">Off by default. When off, any action that would leave stock negative is blocked and nothing changes.</p>
+            <p class="form-error" id="settings-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary">Save settings</button>
+          </form>
+        </article>
+
+        <article class="panel">
+          <h2>Team database</h2>
+          <dl class="kv" id="storage-info"></dl>
+          <h3>Danger zone</h3>
+          <p class="muted small">Erase all items, photos and activity for the whole team. Export a backup first.</p>
+          <button type="button" class="btn btn-danger" id="btn-reset">Erase all data…</button>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <span>Voilà Inventory</span><span aria-hidden="true">·</span><span id="foot-user"></span>
+  </footer>
+  </div>
+
+  <!-- ITEM DIALOG -->
+  <dialog id="item-dialog" class="dialog dialog-wide" aria-labelledby="item-title">
+    <form id="item-form" method="dialog" novalidate>
+      <header class="dialog-head">
+        <h2 id="item-title">Add item</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div class="dialog-body item-layout">
+        <div class="image-col">
+          <div class="image-preview"><img id="img-preview" alt="Item image preview"></div>
+          <div class="image-actions">
+            <label class="btn btn-ghost btn-sm file-btn">
+              <input type="file" id="img-file" accept="image/*">Add photo
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="img-clear">Remove</button>
+          </div>
+          <p class="help" id="img-help"></p>
+        </div>
+
+        <div class="fields-col">
+          <div class="field">
+            <label for="f-name">Item name <span class="req">*</span></label>
+            <input id="f-name" name="name" required maxlength="120" autocomplete="off" placeholder="e.g. Pearl clip A">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="f-type">Category</label>
+              <select id="f-type" name="type">
+                <option value="individual">Individual item</option>
+                <option value="hamper">Hamper</option>
+                <option value="supply">Supply / Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-qty" id="f-qty-label">Quantity in stock</label>
+              <input id="f-qty" name="quantity" type="number" inputmode="numeric" step="1" min="0" value="0" required>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="f-sku">SKU / code <span class="opt">optional</span></label>
+              <input id="f-sku" name="sku" maxlength="60" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="f-low">Low-stock alert at <span class="opt">optional</span></label>
+              <input id="f-low" name="lowStockThreshold" type="number" inputmode="numeric" step="1" min="0" placeholder="Default">
+            </div>
+          </div>
+          <div class="field" id="cost-field">
+            <label for="f-cost">Cost price per unit (₹) <span class="opt">optional</span></label>
+            <input id="f-cost" name="costPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label for="f-tags">Tags <span class="opt">comma separated</span></label>
+            <input id="f-tags" name="tags" autocomplete="off" placeholder="christmas, corporate, candle">
+          </div>
+
+          <fieldset class="components" id="components-box" hidden>
+            <legend>Hamper contents</legend>
+            <p class="help">Add each item and how many go into one hamper.</p>
+            <div id="components-list" class="comp-list"></div>
+            <div class="comp-add">
+              <select id="comp-select" aria-label="Item to add"></select>
+              <input id="comp-qty" type="number" inputmode="numeric" min="1" step="1" value="1" aria-label="Quantity per hamper">
+              <button type="button" class="btn btn-ghost btn-sm" id="comp-add-btn">Add</button>
+            </div>
+            <p class="buildable" id="comp-buildable" aria-live="polite"></p>
+            <div class="field-row">
+              <div class="field">
+                <label for="f-pack">Packaging cost (₹) <span class="opt">per hamper</span></label>
+                <input id="f-pack" name="packagingCost" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+              </div>
+              <div class="field">
+                <label for="f-assembly">Assembly / labour (₹) <span class="opt">per hamper</span></label>
+                <input id="f-assembly" name="assemblyCost" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+              </div>
+            </div>
+            <p class="help" id="comp-cost"></p>
+            <div class="field">
+              <span class="label">When dispatching orders</span>
+              <label class="radio"><input type="radio" name="fulfillment" value="stock" checked> Use assembled hamper stock</label>
+              <label class="radio"><input type="radio" name="fulfillment" value="onDemand"> Build on demand from contents</label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="f-notes">Notes / description <span class="opt">optional</span></label>
+            <textarea id="f-notes" name="notes" rows="3" maxlength="2000"></textarea>
+          </div>
+          <p class="form-error" id="item-error" role="alert" hidden></p>
+        </div>
+      </div>
+      <footer class="dialog-foot">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="item-save">Save item</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- STOCK OPERATION DIALOG -->
+  <dialog id="op-dialog" class="dialog" aria-labelledby="op-title">
+    <form id="op-form" method="dialog" novalidate>
+      <header class="dialog-head">
+        <h2 id="op-title">Update stock</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <p id="op-sub" class="muted"></p>
+        <div class="field" id="op-mode-field"></div>
+        <div class="field">
+          <label for="op-amount" id="op-amount-label">Amount</label>
+          <div class="stepper">
+            <button type="button" class="icon-btn" data-step="-1" aria-label="Decrease">−</button>
+            <input id="op-amount" type="number" inputmode="numeric" min="1" step="1" value="1" required>
+            <button type="button" class="icon-btn" data-step="1" aria-label="Increase">+</button>
+          </div>
+        </div>
+        <div class="field" id="op-reason-field">
+          <label for="op-reason">Note <span class="opt">optional</span></label>
+          <input id="op-reason" maxlength="200" autocomplete="off" placeholder="e.g. Order #104, supplier delivery">
+        </div>
+        <div class="preview" id="op-preview" aria-live="polite"></div>
+        <p class="form-error" id="op-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-foot">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="op-submit">Confirm</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- CONFIRM DIALOG -->
+  <dialog id="confirm-dialog" class="dialog dialog-narrow" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <header class="dialog-head"><h2 id="confirm-title">Are you sure?</h2></header>
+      <div class="dialog-body"><div id="confirm-body"></div></div>
+      <footer class="dialog-foot">
+        <button type="submit" value="cancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" value="ok" class="btn btn-danger" id="confirm-ok">Confirm</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript><p class="wrap">This app needs JavaScript turned on.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
