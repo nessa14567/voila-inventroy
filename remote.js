@@ -1,5 +1,5 @@
 // Connection to the team's free Supabase project: sign-in, shared data, live updates, photo hosting.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 export const BUCKET = 'item-images';
